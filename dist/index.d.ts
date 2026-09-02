@@ -69,6 +69,16 @@ export declare function getChunks(source: ChunkSource, opts: ChunkOptions & {
     listImages: true;
 }): Promise<ChunksWithImages>;
 /**
+ * Chunk a bare string — no file, no extension. The text is routed through the
+ * plain-text pipeline, so it returns the same structure-aware chunks a `.txt`
+ * file would, and composes with {@link fitTokens}. Mirrors py-chunks'
+ * `chunk_text`.
+ *
+ * Strings are content here, never paths: pass a path to {@link getChunks}
+ * instead.
+ */
+export declare function chunkText(text: string, opts?: Omit<ChunkOptions, "filename" | "listImages">): Promise<Chunk[]>;
+/**
  * Convert a document to Markdown. Same source rules as {@link getChunks}.
  * With `listImages: true`, resolves to `{ markdown, images }`.
  */
