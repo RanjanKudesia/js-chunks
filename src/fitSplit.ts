@@ -27,17 +27,20 @@ export function charSplit(text: string, counter: TokenCounter, budget: number): 
   const parts: string[] = [];
   let rest = text;
   while (rest.length > 0) {
-    if (counter(rest) <= budget) {
+    // Gallop for an upper bound first: probing `rest.slice(0, mid)` costs a
+    // tokenisation of `mid` units, so both a whole-remainder "does it fit?"
+    // check and a bisection started at `rest.length` would tokenise the full
+    // remainder every iteration — O(parts x len), measured at 740s vs 4s on
+    // a 180k-char run before this shape. Doubling out from `budget` keeps
+    // every probe within ~2x the final cut, and the gallop itself proves the
+    // tail fits when it reaches the end under budget.
+    let hi = Math.min(Math.max(budget, 16), rest.length);
+    while (hi < rest.length && counter(rest.slice(0, hi)) <= budget) {
+      hi = Math.min(hi * 2, rest.length);
+    }
+    if (hi === rest.length && counter(rest) <= budget) {
       parts.push(rest);
       break;
-    }
-    // Gallop for an upper bound first: probing `rest.slice(0, mid)` costs a
-    // tokenisation of `mid` units, so starting the bisection at `rest.length`
-    // makes the first probes tokenise the whole remainder. Doubling out from
-    // `budget` keeps every probe within ~2x the cut.
-    let hi = Math.min(Math.max(budget, 16), rest.length - 1);
-    while (hi < rest.length - 1 && counter(rest.slice(0, hi)) <= budget) {
-      hi = Math.min(hi * 2, rest.length - 1);
     }
     let lo = 1;
     let best = 1;
@@ -62,10 +65,16 @@ export function charSplit(text: string, counter: TokenCounter, budget: number): 
  */
 export function tailTokens(text: string, counter: TokenCounter, want: number): string {
   if (want <= 0 || text.length === 0) return "";
-  if (counter(text) <= want) return text;
+  // Gallop out from a suffix sized like the ask before bisecting: a
+  // bisection over the whole text tokenises half of it on the first probe,
+  // the same O(len)-per-call shape charSplit had to shed.
+  let hi = Math.min(Math.max(want, 16), text.length);
+  while (hi < text.length && counter(text.slice(text.length - hi)) < want) {
+    hi = Math.min(hi * 2, text.length);
+  }
+  if (hi === text.length && counter(text) <= want) return text;
   let lo = 1;
-  let hi = text.length;
-  let best = text.length;
+  let best = hi;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
     if (counter(text.slice(text.length - mid)) >= want) {
