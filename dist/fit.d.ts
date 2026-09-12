@@ -56,6 +56,14 @@ export interface FitOptions {
     respectBoundaries?: boolean;
     /** Metadata keys treated as structural boundaries. */
     boundaryKeys?: readonly string[];
+    /**
+     * Tokens shared between consecutive parts of a chunk that had to be split.
+     * An integer token count, or a fraction of the budget in `[0, 1)`. Scoped
+     * within one engine chunk — overlapping across chunks would smear
+     * `contentType` and structural metadata. Overlapped parts still respect the
+     * budget.
+     */
+    overlap?: number;
 }
 /**
  * Re-fit engine chunks to a token budget.

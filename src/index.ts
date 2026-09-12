@@ -544,6 +544,29 @@ export async function getChunks(
 }
 
 /**
+ * Chunk a bare string — no file, no extension. The text is routed through the
+ * plain-text pipeline, so it returns the same structure-aware chunks a `.txt`
+ * file would, and composes with {@link fitTokens}. Mirrors py-chunks'
+ * `chunk_text`.
+ *
+ * Strings are content here, never paths: pass a path to {@link getChunks}
+ * instead.
+ */
+export async function chunkText(
+  text: string,
+  opts: Omit<ChunkOptions, "filename" | "listImages"> = {},
+): Promise<Chunk[]> {
+  if (typeof text !== "string") {
+    throw new ChunkError(
+      `chunkText expects a string, got ${typeof text}. For bytes or files, use getChunks.`,
+      "invalid-arg",
+    );
+  }
+  const data = new TextEncoder().encode(text);
+  return getChunks(data, { ...opts, filename: "text.txt" });
+}
+
+/**
  * Convert a document to Markdown. Same source rules as {@link getChunks}.
  * With `listImages: true`, resolves to `{ markdown, images }`.
  */

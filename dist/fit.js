@@ -30,6 +30,7 @@
  * ```
  */
 import { ChunkError } from "./errors.js";
+import { charSplit, withOverlap } from "./fitSplit.js";
 const DEFAULT_BOUNDARY_KEYS = ["section_heading", "page_number", "sheet_name"];
 const SENTENCE_END = /(?<=[.!?])\s+/;
 const PARAGRAPH = /\n\s*\n/;
@@ -60,9 +61,10 @@ function splitText(text, how) {
         parts = text.split(SENTENCE_END).filter((p) => p.trim() !== "");
     }
     else {
-        // "hard" — last resort, split on whitespace. Mirrors Python's bare
-        // `str.split()`, which drops the empty leading field a `/\s+/` split
-        // produces for leading whitespace.
+        // "hard" — split on whitespace. Whitespace-free runs (CJK, URLs, base64)
+        // come back whole here; `refitOne` sends those to `charSplit`, the floor
+        // that cannot fail. Mirrors Python's bare `str.split()`, which drops the
+        // empty leading field a `/\s+/` split produces for leading whitespace.
         parts = text.split(/\s+/).filter((p) => p !== "");
     }
     return parts.length > 0 ? parts : [text];
@@ -189,6 +191,7 @@ export function fitTokens(chunks, counter, budget, opts = {}) {
     checkEnum("split", split, SPLITS);
     checkEnum("mergeMetadata", metaPolicy, MERGE_METADATAS);
     checkEnum("oversize", oversize, OVERSIZES);
+    const overlapTokens = resolveOverlap(opts.overlap ?? 0, budget);
     const items = [...chunks].map((c) => ({ ...c }));
     if (items.length === 0)
         return [];
@@ -204,9 +207,35 @@ export function fitTokens(chunks, counter, budget, opts = {}) {
     // ---- pass 2: split whatever is over budget ------------------------------
     const out = [];
     for (const c of merged) {
-        out.push(...refitOne(c, counter, budget, split, oversize));
+        out.push(...refitOne(c, counter, budget, split, oversize, overlapTokens));
     }
     return out;
+}
+/**
+ * `overlap` as a token count: an integer passes through, a fraction in
+ * `[0, 1)` is taken of the budget. Either way it must resolve below the
+ * budget, or every split part would be mostly its predecessor.
+ */
+function resolveOverlap(overlap, budget) {
+    if (typeof overlap !== "number" || Number.isNaN(overlap)) {
+        throw new ChunkError(`overlap must be a number, got ${String(overlap)}.`, "invalid-arg");
+    }
+    let tokens;
+    if (Number.isInteger(overlap)) {
+        if (overlap < 0)
+            throw new ChunkError("overlap must not be negative", "invalid-arg");
+        tokens = overlap;
+    }
+    else {
+        if (overlap <= 0 || overlap >= 1) {
+            throw new ChunkError(`a fractional overlap must be in (0, 1), got ${overlap}.`, "invalid-arg");
+        }
+        tokens = Math.floor(budget * overlap);
+    }
+    if (tokens >= budget) {
+        throw new ChunkError(`overlap (${tokens} tokens) must be smaller than budget (${budget}).`, "invalid-arg");
+    }
+    return tokens;
 }
 /** Pass 1 — join each undersized chunk into the one that follows it. */
 function mergeForward(items, counter, budget, cfg) {
@@ -237,7 +266,7 @@ function mergeForward(items, counter, budget, cfg) {
     return merged;
 }
 /** Pass 2 — `c` unchanged when it already fits, otherwise its split parts. */
-function refitOne(c, counter, budget, split, oversize) {
+function refitOne(c, counter, budget, split, oversize, overlapTokens) {
     const text = c.content ?? "";
     if (counter(text) <= budget || oversize === "keep")
         return [c];
@@ -245,23 +274,35 @@ function refitOne(c, counter, budget, split, oversize) {
         throw new ChunkError(`chunk of ${counter(text)} tokens exceeds budget ${budget} and ` +
             `oversize='error' (contentType=${JSON.stringify(c.contentType)})`, "invalid-arg");
     }
-    const pieces = pack(splitText(text, split), counter, budget, " ");
+    // Reserve room for the overlap so the prepended tail cannot push a part
+    // over the caller's budget.
+    const fitBudget = overlapTokens > 0 ? budget - overlapTokens : budget;
+    const pieces = pack(splitText(text, split), counter, fitBudget, " ");
     // A single piece can still exceed the budget (one very long sentence, or a
-    // table row that must not be cut mid-record). Fall back to a coarser split for
-    // those rather than emitting something over budget.
+    // table row that must not be cut mid-record). Fall back to a coarser split,
+    // and below that to the character floor — a whitespace-free run (CJK, a
+    // URL, base64) must never be emitted over budget.
     const final = [];
     for (const piece of pieces) {
-        if (counter(piece) <= budget) {
+        if (counter(piece) <= fitBudget) {
             final.push(piece);
         }
         else {
-            final.push(...pack(splitText(piece, "hard"), counter, budget, " "));
+            for (const hard of pack(splitText(piece, "hard"), counter, fitBudget, " ")) {
+                if (counter(hard) <= fitBudget) {
+                    final.push(hard);
+                }
+                else {
+                    final.push(...charSplit(hard, counter, fitBudget));
+                }
+            }
         }
     }
-    return final.map((piece, i) => ({
+    const overlapped = overlapTokens > 0 ? withOverlap(final, counter, budget, overlapTokens) : final;
+    return overlapped.map((piece, i) => ({
         ...c,
         content: piece,
-        metadata: { ...c.metadata, fit_part: i + 1, fit_total: final.length },
+        metadata: { ...c.metadata, fit_part: i + 1, fit_total: overlapped.length },
     }));
 }
 //# sourceMappingURL=fit.js.map

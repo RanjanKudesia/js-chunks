@@ -295,6 +295,22 @@ export async function getChunks(source, opts = {}) {
     const raw = wrapWasm(() => wasm.getChunks(data, filename, o.mode, o.windowSize, o.overlap, o.sentencesPerChunk, o.paragraphsPerPage));
     return (raw ?? []).map(mapChunk);
 }
+/**
+ * Chunk a bare string — no file, no extension. The text is routed through the
+ * plain-text pipeline, so it returns the same structure-aware chunks a `.txt`
+ * file would, and composes with {@link fitTokens}. Mirrors py-chunks'
+ * `chunk_text`.
+ *
+ * Strings are content here, never paths: pass a path to {@link getChunks}
+ * instead.
+ */
+export async function chunkText(text, opts = {}) {
+    if (typeof text !== "string") {
+        throw new ChunkError(`chunkText expects a string, got ${typeof text}. For bytes or files, use getChunks.`, "invalid-arg");
+    }
+    const data = new TextEncoder().encode(text);
+    return getChunks(data, { ...opts, filename: "text.txt" });
+}
 export async function getMarkdown(source, opts = {}) {
     const safe = prepareOpts(opts);
     const { data, filename } = await normalizeSource(source, safe);
