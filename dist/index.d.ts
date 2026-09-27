@@ -20,6 +20,8 @@ export interface Chunk {
     metadata: Record<string, unknown>;
 }
 export { ChunkError, type ChunkErrorKind } from "./errors.js";
+export type * from "./document.js";
+import type { StructuredDocument } from "./document.js";
 export { fitTokens } from "./fit.js";
 export type { FitMerge, FitMergeMetadata, FitOptions, FitOversize, FitSplit, TokenCounter, } from "./fit.js";
 /** An extracted embedded image: its markdown reference name and raw bytes. */
@@ -88,6 +90,17 @@ export declare function getMarkdown(source: ChunkSource, opts?: ChunkOptions & {
 export declare function getMarkdown(source: ChunkSource, opts: ChunkOptions & {
     listImages: true;
 }): Promise<MarkdownWithImages>;
+/**
+ * The structured document (`chunk-engine/document@1`): typed blocks, real
+ * table cells with row/column spans, formatting spans, list markers,
+ * comments, notes, headers/footers and document properties. Built from the
+ * format's own parse, never from its markdown, and byte-identical to
+ * py-chunks `get_json`. Same source rules as {@link getChunks}.
+ *
+ * Supported today: .docx .docm .dotx .dotm. Other formats reject with
+ * `kind: "unsupported"` rather than returning a markdown-shaped guess.
+ */
+export declare function getJson(source: ChunkSource, opts?: Pick<ChunkOptions, "filename">): Promise<StructuredDocument>;
 /**
  * Yield chunks one at a time as an `AsyncGenerator`.
  *

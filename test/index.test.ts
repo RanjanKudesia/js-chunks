@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   getChunks,
   getMarkdown,
+  getJson,
   chunkPdfMarkdown,
   normalizePdfMarkdown,
   streamChunks,
@@ -558,5 +559,34 @@ describe("js-chunks", () => {
     expect(res.markdown.length).toBeGreaterThan(0);
     // sample-pdf.pdf carries embedded images.
     assertImages(res.images);
+  });
+});
+
+describe("getJson", () => {
+  it("returns the structured document with real table cells", async () => {
+    const doc = await getJson(DOCX_IMG_PATH);
+    expect(doc.schema).toBe("chunk-engine/document@1");
+    expect(doc.format).toBe("docx");
+    const table = doc.blocks.find((b) => b.type === "table");
+    expect(table?.type).toBe("table");
+    if (table?.type !== "table") return;
+    expect(table.rows[0]!.cells.map((c) => c.text)).toEqual(["Screen Reader", "Responses", "Share"]);
+  });
+
+  it("bytes and path give the same document", async () => {
+    const bytes = new Uint8Array(fs.readFileSync(DOCX_IMG_PATH));
+    expect(await getJson(bytes, { filename: "x.docx" })).toEqual(await getJson(DOCX_IMG_PATH));
+  });
+
+  it("rejects formats without structured output as unsupported", async () => {
+    const err = await getJson(new TextEncoder().encode("a,b\n1,2\n"), { filename: "t.csv" }).catch((e) => e);
+    expect(err).toBeInstanceOf(ChunkError);
+    expect(err.kind).toBe("unsupported");
+  });
+
+  it("reports an unparseable file as a parse error", async () => {
+    const err = await getJson(new TextEncoder().encode("not a zip"), { filename: "x.docx" }).catch((e) => e);
+    expect(err).toBeInstanceOf(ChunkError);
+    expect(err.kind).toBe("parse");
   });
 });

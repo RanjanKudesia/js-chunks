@@ -31,6 +31,9 @@ export interface Chunk {
 export { ChunkError, type ChunkErrorKind } from "./errors.js";
 import { ChunkError, wrapWasm } from "./errors.js";
 
+export type * from "./document.js";
+import type { StructuredDocument } from "./document.js";
+
 // The token-budget helper: pure TypeScript, no wasm, deliberately parity-exempt.
 export { fitTokens } from "./fit.js";
 export type {
@@ -130,6 +133,7 @@ interface WasmModule {
     paragraphsPerPage: number,
   ) => RawChunk[];
   getMarkdown: (data: Uint8Array, filename: string) => string;
+  getJson: (data: Uint8Array, filename: string) => string;
   getChunksWithImages: (
     data: Uint8Array,
     filename: string,
@@ -591,6 +595,26 @@ export async function getMarkdown(
     return { markdown: raw.markdown, images: (raw.images ?? []).map(mapImage) };
   }
   return wrapWasm(() => wasm.getMarkdown(data, filename));
+}
+
+/**
+ * The structured document (`chunk-engine/document@1`): typed blocks, real
+ * table cells with row/column spans, formatting spans, list markers,
+ * comments, notes, headers/footers and document properties. Built from the
+ * format's own parse, never from its markdown, and byte-identical to
+ * py-chunks `get_json`. Same source rules as {@link getChunks}.
+ *
+ * Supported today: .docx .docm .dotx .dotm. Other formats reject with
+ * `kind: "unsupported"` rather than returning a markdown-shaped guess.
+ */
+export async function getJson(
+  source: ChunkSource,
+  opts: Pick<ChunkOptions, "filename"> = {},
+): Promise<StructuredDocument> {
+  const safe = prepareOpts(opts);
+  const { data, filename } = await normalizeSource(source, safe);
+  const wasm = await loadWasm();
+  return JSON.parse(wrapWasm(() => wasm.getJson(data, filename))) as StructuredDocument;
 }
 
 /**

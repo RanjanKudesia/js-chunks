@@ -322,6 +322,22 @@ export async function getMarkdown(source, opts = {}) {
     return wrapWasm(() => wasm.getMarkdown(data, filename));
 }
 /**
+ * The structured document (`chunk-engine/document@1`): typed blocks, real
+ * table cells with row/column spans, formatting spans, list markers,
+ * comments, notes, headers/footers and document properties. Built from the
+ * format's own parse, never from its markdown, and byte-identical to
+ * py-chunks `get_json`. Same source rules as {@link getChunks}.
+ *
+ * Supported today: .docx .docm .dotx .dotm. Other formats reject with
+ * `kind: "unsupported"` rather than returning a markdown-shaped guess.
+ */
+export async function getJson(source, opts = {}) {
+    const safe = prepareOpts(opts);
+    const { data, filename } = await normalizeSource(source, safe);
+    const wasm = await loadWasm();
+    return JSON.parse(wrapWasm(() => wasm.getJson(data, filename)));
+}
+/**
  * Yield chunks one at a time as an `AsyncGenerator`.
  *
  * **This is an ergonomic wrapper, not incremental streaming.** The wasm

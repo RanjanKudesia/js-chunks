@@ -87,6 +87,14 @@ pub fn get_markdown(data: &[u8], filename: &str) -> Result<String, JsValue> {
     .map_err(engine_err_to_js)
 }
 
+/// The structured document (`chunk-engine/document@1`) as compact JSON. The
+/// string is the engine's exact bytes, so JS parity with py-chunks is checked
+/// on it before any `JSON.parse`.
+#[wasm_bindgen(js_name = getJson)]
+pub fn get_json(data: &[u8], filename: &str) -> Result<String, JsValue> {
+    chunks_rs::get_json_from_bytes(data, filename).map_err(engine_err_to_js)
+}
+
 /// Build a JS array of `{ name: string, data: Uint8Array }` from extracted images.
 fn images_to_js(images: Vec<(String, Vec<u8>)>) -> Result<JsValue, JsValue> {
     let arr = js_sys::Array::new();
