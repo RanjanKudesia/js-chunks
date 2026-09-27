@@ -4,6 +4,40 @@ All notable changes to the `js-chunks` npm package.
 
 ## [Unreleased]
 
+### Added
+- **`getJson(source, { filename })`** — the whole document as structured data
+  (`chunk-engine/document@1`), fully typed (`StructuredDocument`, `Block`,
+  `Cell`, `Span`, …): typed blocks in reading order, table cells with
+  `rowspan` / `colspan`, formatting spans and links, list markers, threaded
+  comments, footnotes, headers, footers and document properties. `.docx` /
+  `.docm` / `.dotx` / `.dotm`; other formats reject with `kind: "unsupported"`.
+  Byte-identical with py-chunks and rs-chunks.
+
+### Fixed
+- **Every image in a paragraph is returned.** Markdown, `section` and
+  `semantic` looked only at a paragraph's first drawing, so a paragraph whose
+  first picture was a `.wmf`/`.emf` returned no images at all, and later
+  pictures in the same paragraph were dropped. All outputs now return the same
+  images for the same file.
+- **Pictures inside table cells appear in markdown**, after their table.
+- **Image `alt_text` in `default` / `structural` image chunks** was empty
+  whenever the paragraph also contained text; it now carries the alt text.
+- **Escaped characters in Word attributes are decoded**: image alt text
+  (`&#xA;`, `&quot;`, `&amp;`), comment authors, and URLs inside HYPERLINK
+  fields. `[Image: …]` markers stay on one line.
+- **Numbered sub-lists nest in markdown.** Children are indented to their
+  parent's content column (3 spaces under `1. `), which CommonMark requires.
+
+## [0.6.4] - 2026-09-12
+
+### Added
+- **`fitTokens` holds its budget on every input.** Character-level bisection
+  floor sized by your counter; whitespace-free text can no longer be emitted
+  over budget. Parts reassemble losslessly.
+- **`fitTokens(..., { overlap })`** — an int or a fraction of the budget, with
+  the same budget enforcement.
+- **`chunkText(text)`** — chunk a bare string through the plain-text pipeline.
+
 ## [0.6.3] - 2026-08-18
 
 ### Added

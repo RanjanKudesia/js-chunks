@@ -19,7 +19,7 @@ npm install js-chunks
 ## Quick start
 
 ```ts
-import { getChunks, streamChunks, getMarkdown } from "js-chunks";
+import { getChunks, streamChunks, getMarkdown, getJson } from "js-chunks";
 
 // From a path (Node / Bun only)
 const chunks = await getChunks("./report.pdf", { mode: "semantic" });
@@ -39,6 +39,10 @@ for await (const chunk of streamChunks("./big.md", { mode: "section" })) {
 
 // Markdown conversion
 const md = await getMarkdown("./report.docx");
+
+// The document as typed data: blocks, table cells with spans, comments, …
+// (.docx / .docm / .dotx / .dotm)
+const doc = await getJson("./report.docx");
 ```
 
 In the browser, pass a `File`/`Blob` straight from an `<input type="file">` — a
@@ -47,6 +51,7 @@ named `Blob` supplies its own filename.
 📖 **[Chunking modes](https://www.chunkengine.dev/docs/chunking-modes)** ·
 **[Supported formats](https://www.chunkengine.dev/docs/supported-formats)** ·
 **[Output schema](https://www.chunkengine.dev/docs/output-schema)** ·
+**[Structured JSON](https://www.chunkengine.dev/docs/structured-json)** ·
 **[Metadata reference](https://www.chunkengine.dev/docs/metadata-reference)**
 
 ## API
