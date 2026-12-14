@@ -614,14 +614,14 @@ describe("chunkDocument / renderMarkdown", () => {
         : MODES;
   // An error is an outcome too: both paths must fail the same way.
   const outcome = (p: Promise<unknown>) => p.catch((e: ChunkError) => ({ error: e.kind, message: e.message }));
-  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm", "excel", "xlsb", "xlsm", "xltx_xltm", "ods", "csv", "tsv"].flatMap((d) => {
+  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm", "excel", "xlsb", "xlsm", "xltx_xltm", "ods", "csv", "tsv", "html", "epub"].flatMap((d) => {
     const dir = path.join(FIXTURES, d);
     return fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm|xlsx|xls|xlsm|xlsb|ods|xltx|xltm|csv|tsv)$/.test(f)).sort().map((f) => `${d}/${f}`)
+      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm|xlsx|xls|xlsm|xlsb|ods|xltx|xltm|csv|tsv|html|htm|epub)$/.test(f)).sort().map((f) => `${d}/${f}`)
       : [];
   });
 
-  it("chunks and markdown from the JSON equal the file's, on every Word, PDF, PowerPoint, spreadsheet and CSV fixture", async () => {
+  it("chunks and markdown from the JSON equal the file's, on every Word, PDF, PowerPoint, spreadsheet, CSV, HTML and EPUB fixture", async () => {
     const failures: string[] = [];
     let checked = 0;
     for (const name of word) {
@@ -640,6 +640,7 @@ describe("chunkDocument / renderMarkdown", () => {
     }
     expect(word.filter((n) => /\.(pptx|potx|potm|ppsx|ppsm)$/.test(n))).toHaveLength(64);
     expect(word.filter((n) => SHEETS.test(n) || DELIM.test(n))).toHaveLength(148);
+    expect(word.filter((n) => /\.(html|htm|epub)$/.test(n))).toHaveLength(68);
     expect(checked).toBeGreaterThan(64 * 8);
     expect(failures).toEqual([]);
   }, 300_000);
