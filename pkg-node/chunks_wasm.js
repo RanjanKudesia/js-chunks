@@ -9,6 +9,30 @@ function __start() {
 exports.__start = __start;
 
 /**
+ * Chunk a structured document (`getJson` output as a JSON string, possibly
+ * edited). For an unedited document the chunks equal `getChunks` on the file.
+ * @param {string} json
+ * @param {string} mode
+ * @param {number} window_size
+ * @param {number} overlap
+ * @param {number} sentences_per_chunk
+ * @param {number} paragraphs_per_page
+ * @returns {any}
+ */
+function chunkDocument(json, mode, window_size, overlap, sentences_per_chunk, paragraphs_per_page) {
+    const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(mode, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.chunkDocument(ptr0, len0, ptr1, len1, window_size, overlap, sentences_per_chunk, paragraphs_per_page);
+    if (ret[2]) {
+        throw takeFromExternrefTable0(ret[1]);
+    }
+    return takeFromExternrefTable0(ret[0]);
+}
+exports.chunkDocument = chunkDocument;
+
+/**
  * Chunk PDF markdown a host-side parser already produced (`.pdf` bytes are
  * parsed by the engine itself — this is for callers with their own markdown).
  * `total_pages` populates `document_metadata.total_pages`.
@@ -221,6 +245,33 @@ function normalizePdfMarkdown(markdown) {
     }
 }
 exports.normalizePdfMarkdown = normalizePdfMarkdown;
+
+/**
+ * Markdown for a structured document; for an unedited one, `getMarkdown`'s.
+ * @param {string} json
+ * @returns {string}
+ */
+function renderMarkdown(json) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const ptr0 = passStringToWasm0(json, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.renderMarkdown(ptr0, len0);
+        var ptr2 = ret[0];
+        var len2 = ret[1];
+        if (ret[3]) {
+            ptr2 = 0; len2 = 0;
+            throw takeFromExternrefTable0(ret[2]);
+        }
+        deferred3_0 = ptr2;
+        deferred3_1 = len2;
+        return getStringFromWasm0(ptr2, len2);
+    } finally {
+        wasm.__wbindgen_free(deferred3_0, deferred3_1, 1);
+    }
+}
+exports.renderMarkdown = renderMarkdown;
 function __wbg_get_imports() {
     const import0 = {
         __proto__: null,

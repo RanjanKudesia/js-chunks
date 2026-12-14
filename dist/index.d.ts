@@ -102,6 +102,23 @@ export declare function getMarkdown(source: ChunkSource, opts: ChunkOptions & {
  */
 export declare function getJson(source: ChunkSource, opts?: Pick<ChunkOptions, "filename">): Promise<StructuredDocument>;
 /**
+ * Chunk a structured document — {@link getJson}'s output, edited or not —
+ * with the modes and options of {@link getChunks}. For an unedited document
+ * the chunks are identical to `getChunks` on the file it came from; after an
+ * edit they follow it (a removed block's text is gone, reordered blocks are
+ * chunked in their new order). Same as py-chunks `chunk_document`.
+ *
+ * Word documents only for now; others reject with `kind: "unsupported"`. A
+ * value that is not a `chunk-engine/document@1` document (another schema, an
+ * unknown block type, malformed JSON) rejects with `kind: "parse"`.
+ */
+export declare function chunkDocument(doc: StructuredDocument | string, opts?: Omit<ChunkOptions, "filename" | "listImages">): Promise<Chunk[]>;
+/**
+ * Markdown for a structured document; for an unedited one, identical to
+ * {@link getMarkdown} on the file it came from. Errors as {@link chunkDocument}.
+ */
+export declare function renderMarkdown(doc: StructuredDocument | string): Promise<string>;
+/**
  * Yield chunks one at a time as an `AsyncGenerator`.
  *
  * **This is an ergonomic wrapper, not incremental streaming.** The wasm

@@ -13,6 +13,16 @@ All notable changes to the `js-chunks` npm package.
   `.docm` / `.dotx` / `.dotm`; other formats reject with `kind: "unsupported"`.
   Byte-identical with py-chunks and rs-chunks.
 
+- **`chunkDocument(doc, opts)` / `renderMarkdown(doc)`** — chunks and markdown
+  from a structured document (`getJson`'s object or its JSON text, edited or
+  not), with the modes and options of `getChunks`. For an unedited Word
+  document the output equals `getChunks` / `getMarkdown` on the file, except
+  three documented cases. A value that is not a `chunk-engine/document@1`
+  document rejects with `kind: "parse"`.
+- **`getJson`: `drawing` blocks and `paragraph` links** — a chart or shape with
+  no picture is now a `drawing` block (it was missing); pictures and breaks
+  sharing a paragraph with an earlier block carry `paragraph: <id>`.
+
 ### Fixed
 - **Every image in a paragraph is returned.** Markdown, `section` and
   `semantic` looked only at a paragraph's first drawing, so a paragraph whose

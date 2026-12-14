@@ -7,6 +7,8 @@ import {
   getChunks,
   getMarkdown,
   getJson,
+  chunkDocument,
+  renderMarkdown,
   chunkPdfMarkdown,
   normalizePdfMarkdown,
   streamChunks,
@@ -588,5 +590,59 @@ describe("getJson", () => {
     const err = await getJson(new TextEncoder().encode("not a zip"), { filename: "x.docx" }).catch((e) => e);
     expect(err).toBeInstanceOf(ChunkError);
     expect(err.kind).toBe("parse");
+  });
+});
+
+describe("chunkDocument / renderMarkdown", () => {
+  const MODES = ["default", "structural", "section", "semantic", "sentence", "page_aware", "sliding_window"] as const;
+  // Same list as rs-chunks/tests/json_invariant.rs (TECH_DEBT G35-G37).
+  const KNOWN = new Set([
+    ...[...MODES, "markdown"].map((m) => `docx/poi_drawing.docx ${m}`),
+    ...["semantic", "sentence", "page_aware", "sliding_window"].map((m) => `docx/poi_bug65649.docx ${m}`),
+    "docx/poi_chartex.docx default",
+    "docx/poi_chartex.docx structural",
+  ]);
+  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic"].flatMap((d) => {
+    const dir = path.join(FIXTURES, d);
+    return fs.existsSync(dir)
+      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm)$/.test(f)).sort().map((f) => `${d}/${f}`)
+      : [];
+  });
+
+  it("chunks and markdown from the JSON equal the file's, on every Word fixture", async () => {
+    const failures: string[] = [];
+    let checked = 0;
+    for (const name of word) {
+      const file = path.join(FIXTURES, name);
+      const doc = await getJson(file).catch(() => null);
+      if (!doc) continue;
+      const pairs: [string, unknown, unknown][] = [["markdown", await getMarkdown(file), await renderMarkdown(doc)]];
+      for (const m of MODES) {
+        pairs.push([m, await getChunks(file, { mode: m }), await chunkDocument(doc, { mode: m })]);
+      }
+      for (const [check, a, b] of pairs) {
+        checked++;
+        const equal = JSON.stringify(a) === JSON.stringify(b);
+        if (equal === KNOWN.has(`${name} ${check}`)) failures.push(`${name} ${check}: equal=${equal}`);
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+    expect(failures).toEqual([]);
+  }, 120_000);
+
+  it("takes the document as an object or as its JSON text", async () => {
+    const doc = await getJson(DOCX_IMG_PATH);
+    const text = JSON.stringify(doc);
+    expect(await chunkDocument(text, { mode: "section" })).toEqual(await chunkDocument(doc, { mode: "section" }));
+    expect(await renderMarkdown(text)).toEqual(await renderMarkdown(doc));
+  });
+
+  it("rejects what is not a document", async () => {
+    const kind = (p: Promise<unknown>) => p.then(() => "ok", (e) => (e instanceof ChunkError ? e.kind : "raw"));
+    expect(await kind(chunkDocument(42 as never))).toBe("invalid-arg");
+    expect(await kind(chunkDocument("{"))).toBe("parse");
+    expect(await kind(renderMarkdown({ schema: "chunk-engine/document@2", format: "docx", metadata: {}, blocks: [] } as never))).toBe("parse");
+    expect(await kind(chunkDocument({ schema: "chunk-engine/document@1", format: "pdf", metadata: {}, blocks: [] } as never))).toBe("unsupported");
+    expect(await kind(chunkDocument(await getJson(DOCX_IMG_PATH), { mode: "nope" as never }))).toBe("invalid-arg");
   });
 });

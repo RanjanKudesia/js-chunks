@@ -337,6 +337,42 @@ export async function getJson(source, opts = {}) {
     const wasm = await loadWasm();
     return JSON.parse(wrapWasm(() => wasm.getJson(data, filename)));
 }
+/** A structured document as an object or as its JSON text. */
+function documentJson(doc) {
+    if (typeof doc === "string")
+        return doc;
+    if (doc !== null && typeof doc === "object")
+        return JSON.stringify(doc);
+    throw new ChunkError(`doc must be a document object or a JSON string, got ${doc === null ? "null" : typeof doc}.`, "invalid-arg");
+}
+/**
+ * Chunk a structured document — {@link getJson}'s output, edited or not —
+ * with the modes and options of {@link getChunks}. For an unedited document
+ * the chunks are identical to `getChunks` on the file it came from; after an
+ * edit they follow it (a removed block's text is gone, reordered blocks are
+ * chunked in their new order). Same as py-chunks `chunk_document`.
+ *
+ * Word documents only for now; others reject with `kind: "unsupported"`. A
+ * value that is not a `chunk-engine/document@1` document (another schema, an
+ * unknown block type, malformed JSON) rejects with `kind: "parse"`.
+ */
+export async function chunkDocument(doc, opts = {}) {
+    const safe = prepareOpts(opts);
+    const json = documentJson(doc);
+    const o = resolveOpts(safe);
+    const wasm = await loadWasm();
+    const raw = wrapWasm(() => wasm.chunkDocument(json, o.mode, o.windowSize, o.overlap, o.sentencesPerChunk, o.paragraphsPerPage));
+    return (raw ?? []).map(mapChunk);
+}
+/**
+ * Markdown for a structured document; for an unedited one, identical to
+ * {@link getMarkdown} on the file it came from. Errors as {@link chunkDocument}.
+ */
+export async function renderMarkdown(doc) {
+    const json = documentJson(doc);
+    const wasm = await loadWasm();
+    return wrapWasm(() => wasm.renderMarkdown(json));
+}
 /**
  * Yield chunks one at a time as an `AsyncGenerator`.
  *
