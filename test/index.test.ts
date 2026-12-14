@@ -604,14 +604,14 @@ describe("chunkDocument / renderMarkdown", () => {
     // G38: PDF `default` ranks headings per page on the file path, document-wide from the JSON.
     ...["arxiv_1301.3781_word2vec.pdf", "arxiv_1406.2661_gan.pdf", "arxiv_1409.1556_vgg.pdf", "arxiv_1412.6980_adam.pdf", "arxiv_1502.03167_batchnorm.pdf", "arxiv_1506.02640_yolo.pdf", "arxiv_1512.00567_inception.pdf", "arxiv_1512.03385_resnet.pdf", "arxiv_1608.06993_densenet.pdf", "arxiv_1706.03762_attention.pdf", "arxiv_1810.04805_bert.pdf", "arxiv_2005.14165_gpt3.pdf", "crs_if12215.pdf", "crs_r43434_legislative_research.pdf", "federalregister_2020-17221.pdf", "irs_f1040nr.pdf", "irs_i1040nr.pdf", "nasa_sti_open_api_documentation.pdf", "pdfjs_TAMReview.pdf", "pdfjs_comments.pdf", "pdfjs_freeculture.pdf", "pdfjs_highlights.pdf", "sample-pdf.pdf"].map((n) => `pdf/${n} default`),
   ]);
-  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf"].flatMap((d) => {
+  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm"].flatMap((d) => {
     const dir = path.join(FIXTURES, d);
     return fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf)$/.test(f)).sort().map((f) => `${d}/${f}`)
+      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm)$/.test(f)).sort().map((f) => `${d}/${f}`)
       : [];
   });
 
-  it("chunks and markdown from the JSON equal the file's, on every Word fixture", async () => {
+  it("chunks and markdown from the JSON equal the file's, on every Word, PDF and PowerPoint fixture", async () => {
     const failures: string[] = [];
     let checked = 0;
     for (const name of word) {
@@ -628,7 +628,8 @@ describe("chunkDocument / renderMarkdown", () => {
         if (equal === KNOWN.has(`${name} ${check}`)) failures.push(`${name} ${check}: equal=${equal}`);
       }
     }
-    expect(checked).toBeGreaterThan(0);
+    expect(word.filter((n) => /\.(pptx|potx|potm|ppsx|ppsm)$/.test(n))).toHaveLength(64);
+    expect(checked).toBeGreaterThan(64 * 8);
     expect(failures).toEqual([]);
   }, 300_000);
 
