@@ -613,8 +613,8 @@ export async function getMarkdown(
  * format's own parse, never from its markdown, and byte-identical to
  * py-chunks `get_json`. Same source rules as {@link getChunks}.
  *
- * Supported today: .docx .docm .dotx .dotm .pdf .pptx .potx .potm .ppsx .ppsm.
- * Other formats reject with
+ * Supported today: .docx .docm .dotx .dotm .pdf .pptx .potx .potm .ppsx .ppsm
+ * .xlsx .xls .xlsm .xlsb .ods .xltx .xltm .csv .tsv. Other formats reject with
  * `kind: "unsupported"` rather than returning a markdown-shaped guess.
  */
 export async function getJson(

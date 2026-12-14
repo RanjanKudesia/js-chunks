@@ -581,7 +581,7 @@ describe("getJson", () => {
   });
 
   it("rejects formats without structured output as unsupported", async () => {
-    const err = await getJson(new TextEncoder().encode("a,b\n1,2\n"), { filename: "t.csv" }).catch((e) => e);
+    const err = await getJson(new TextEncoder().encode("a,b\n1,2\n"), { filename: "t.xyz" }).catch((e) => e);
     expect(err).toBeInstanceOf(ChunkError);
     expect(err.kind).toBe("unsupported");
   });
@@ -604,14 +604,24 @@ describe("chunkDocument / renderMarkdown", () => {
     // G38: PDF `default` ranks headings per page on the file path, document-wide from the JSON.
     ...["arxiv_1301.3781_word2vec.pdf", "arxiv_1406.2661_gan.pdf", "arxiv_1409.1556_vgg.pdf", "arxiv_1412.6980_adam.pdf", "arxiv_1502.03167_batchnorm.pdf", "arxiv_1506.02640_yolo.pdf", "arxiv_1512.00567_inception.pdf", "arxiv_1512.03385_resnet.pdf", "arxiv_1608.06993_densenet.pdf", "arxiv_1706.03762_attention.pdf", "arxiv_1810.04805_bert.pdf", "arxiv_2005.14165_gpt3.pdf", "crs_if12215.pdf", "crs_r43434_legislative_research.pdf", "federalregister_2020-17221.pdf", "irs_f1040nr.pdf", "irs_i1040nr.pdf", "nasa_sti_open_api_documentation.pdf", "pdfjs_TAMReview.pdf", "pdfjs_comments.pdf", "pdfjs_freeculture.pdf", "pdfjs_highlights.pdf", "sample-pdf.pdf"].map((n) => `pdf/${n} default`),
   ]);
-  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm"].flatMap((d) => {
+  const SHEETS = /\.(xlsx|xls|xlsm|xlsb|ods|xltx|xltm)$/;
+  const DELIM = /\.(csv|tsv)$/;
+  const modesFor = (name: string): readonly string[] =>
+    SHEETS.test(name)
+      ? ["default", "row", "table", "sheet", "semantic", "page_aware", "sliding_window"]
+      : DELIM.test(name)
+        ? ["default", "row", "sliding_window", "page_aware"]
+        : MODES;
+  // An error is an outcome too: both paths must fail the same way.
+  const outcome = (p: Promise<unknown>) => p.catch((e: ChunkError) => ({ error: e.kind, message: e.message }));
+  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm", "excel", "xlsb", "xlsm", "xltx_xltm", "ods", "csv", "tsv"].flatMap((d) => {
     const dir = path.join(FIXTURES, d);
     return fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm)$/.test(f)).sort().map((f) => `${d}/${f}`)
+      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm|xlsx|xls|xlsm|xlsb|ods|xltx|xltm|csv|tsv)$/.test(f)).sort().map((f) => `${d}/${f}`)
       : [];
   });
 
-  it("chunks and markdown from the JSON equal the file's, on every Word, PDF and PowerPoint fixture", async () => {
+  it("chunks and markdown from the JSON equal the file's, on every Word, PDF, PowerPoint, spreadsheet and CSV fixture", async () => {
     const failures: string[] = [];
     let checked = 0;
     for (const name of word) {
@@ -619,8 +629,8 @@ describe("chunkDocument / renderMarkdown", () => {
       const doc = await getJson(file).catch(() => null);
       if (!doc) continue;
       const pairs: [string, unknown, unknown][] = [["markdown", await getMarkdown(file), await renderMarkdown(doc)]];
-      for (const m of MODES) {
-        pairs.push([m, await getChunks(file, { mode: m }), await chunkDocument(doc, { mode: m })]);
+      for (const m of modesFor(name)) {
+        pairs.push([m, await outcome(getChunks(file, { mode: m as never })), await outcome(chunkDocument(doc, { mode: m as never }))]);
       }
       for (const [check, a, b] of pairs) {
         checked++;
@@ -629,6 +639,7 @@ describe("chunkDocument / renderMarkdown", () => {
       }
     }
     expect(word.filter((n) => /\.(pptx|potx|potm|ppsx|ppsm)$/.test(n))).toHaveLength(64);
+    expect(word.filter((n) => SHEETS.test(n) || DELIM.test(n))).toHaveLength(148);
     expect(checked).toBeGreaterThan(64 * 8);
     expect(failures).toEqual([]);
   }, 300_000);
@@ -645,7 +656,7 @@ describe("chunkDocument / renderMarkdown", () => {
     expect(await kind(chunkDocument(42 as never))).toBe("invalid-arg");
     expect(await kind(chunkDocument("{"))).toBe("parse");
     expect(await kind(renderMarkdown({ schema: "chunk-engine/document@2", format: "docx", metadata: {}, blocks: [] } as never))).toBe("parse");
-    expect(await kind(chunkDocument({ schema: "chunk-engine/document@1", format: "xlsx", metadata: {}, blocks: [] } as never))).toBe("unsupported");
+    expect(await kind(chunkDocument({ schema: "chunk-engine/document@1", format: "xyz", metadata: {}, blocks: [] } as never))).toBe("unsupported");
     expect(await kind(chunkDocument(await getJson(DOCX_IMG_PATH), { mode: "nope" as never }))).toBe("invalid-arg");
   });
 });
