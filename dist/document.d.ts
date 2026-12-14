@@ -22,6 +22,8 @@ export interface Location {
     page?: number;
     section?: number;
     slide?: number;
+    /** The shape on the slide the text came from, from 1 in drawing order. */
+    shape?: number;
     sheet?: string;
     message?: number;
 }
@@ -108,6 +110,8 @@ export type Block = (BlockCommon & {
  | (BlockCommon & {
     type: "drawing";
     alt?: string;
+    /** What it holds as content: a chart's data table, SmartArt's text. */
+    blocks?: Block[];
 }) | (BlockCommon & {
     type: "code";
     language?: string;
@@ -150,6 +154,18 @@ export interface Annotations {
     comments?: Comment[];
     headers?: HeaderFooter[];
     footers?: HeaderFooter[];
+    /** One record per slide, in order, empty slides included. */
+    slides?: SlideRecord[];
+}
+/** A slide's own facts (PowerPoint). */
+export interface SlideRecord {
+    number: number;
+    title?: string;
+    /** Hidden from the slide show; its content is still in `blocks`. */
+    hidden?: boolean;
+    section?: string;
+    /** Speaker notes, one line per paragraph. */
+    notes?: string;
 }
 export interface Pagination {
     /** layout: the application's saved layout (Word's lastRenderedPageBreak);
