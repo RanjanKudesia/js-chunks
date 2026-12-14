@@ -613,7 +613,7 @@ export async function getMarkdown(
  * format's own parse, never from its markdown, and byte-identical to
  * py-chunks `get_json`. Same source rules as {@link getChunks}.
  *
- * Supported today: .docx .docm .dotx .dotm. Other formats reject with
+ * Supported today: .docx .docm .dotx .dotm .pdf. Other formats reject with
  * `kind: "unsupported"` rather than returning a markdown-shaped guess.
  */
 export async function getJson(
