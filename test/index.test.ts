@@ -616,14 +616,14 @@ describe("chunkDocument / renderMarkdown", () => {
         : MODES;
   // An error is an outcome too: both paths must fail the same way.
   const outcome = (p: Promise<unknown>) => p.catch((e: ChunkError) => ({ error: e.kind, message: e.message }));
-  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm", "excel", "xlsb", "xlsm", "xltx_xltm", "ods", "csv", "tsv", "html", "epub", "md", "txt", "eml", "mbox", "msg", "odt", "odp", "rtf", "ipynb", "json", "jsonl"].flatMap((d) => {
+  const word = ["docx", "docm", "dotx", "dotm", "docx_synthetic", "pdf", "pptx", "potx", "potm", "ppsx", "ppsm", "excel", "xlsb", "xlsm", "xltx_xltm", "ods", "csv", "tsv", "html", "epub", "md", "txt", "eml", "mbox", "msg", "odt", "odp", "rtf", "ipynb", "json", "jsonl", "doc", "ppt"].flatMap((d) => {
     const dir = path.join(FIXTURES, d);
     return fs.existsSync(dir)
-      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm|xlsx|xls|xlsm|xlsb|ods|xltx|xltm|csv|tsv|html|htm|epub|md|txt|eml|mbox|msg|odt|odp|rtf|ipynb|json|jsonl|ndjson)$/.test(f)).sort().map((f) => `${d}/${f}`)
+      ? fs.readdirSync(dir).filter((f) => /\.(docx|docm|dotx|dotm|pdf|pptx|potx|potm|ppsx|ppsm|xlsx|xls|xlsm|xlsb|ods|xltx|xltm|csv|tsv|html|htm|epub|md|txt|eml|mbox|msg|odt|odp|rtf|ipynb|json|jsonl|ndjson|doc|ppt)$/.test(f)).sort().map((f) => `${d}/${f}`)
       : [];
   });
 
-  it("chunks and markdown from the JSON equal the file's, on every Word, PDF, PowerPoint, spreadsheet, CSV, HTML, EPUB, Markdown, text, email, ODF, RTF, notebook and JSON fixture", async () => {
+  it("chunks and markdown from the JSON equal the file's, on every Word, PDF, PowerPoint, spreadsheet, CSV, HTML, EPUB, Markdown, text, email, ODF, RTF, notebook, JSON, .doc and .ppt fixture", async () => {
     const failures: string[] = [];
     let checked = 0;
     for (const name of word) {
@@ -645,6 +645,7 @@ describe("chunkDocument / renderMarkdown", () => {
     expect(word.filter((n) => /\.(html|htm|epub)$/.test(n))).toHaveLength(68);
     expect(word.filter((n) => /\.(md|txt)$/.test(n))).toHaveLength(83); // incl. docx_synthetic/README.md
     expect(word.filter((n) => /\.(eml|mbox|msg|odt|odp|rtf|ipynb|json|jsonl|ndjson)$/.test(n))).toHaveLength(158);
+    expect(word.filter((n) => /\.(doc|ppt)$/.test(n))).toHaveLength(56);
     expect(checked).toBeGreaterThan(64 * 8);
     expect(failures).toEqual([]);
   }, 600_000);

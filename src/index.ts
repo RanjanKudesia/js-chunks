@@ -615,8 +615,8 @@ export async function getMarkdown(
  *
  * Supported today: .docx .docm .dotx .dotm .pdf .pptx .potx .potm .ppsx .ppsm
  * .xlsx .xls .xlsm .xlsb .ods .xltx .xltm .csv .tsv .html .htm .epub .md .txt
- * .eml .mbox .msg .odt .odp .rtf .ipynb .json .jsonl .ndjson. Other formats
- * reject with
+ * .eml .mbox .msg .odt .odp .rtf .ipynb .json .jsonl .ndjson .doc .ppt — every
+ * format `getChunks` reads. Other extensions reject with
  * `kind: "unsupported"` rather than returning a markdown-shaped guess.
  */
 export async function getJson(
