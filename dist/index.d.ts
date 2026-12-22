@@ -111,9 +111,9 @@ export declare function getJson(source: ChunkSource, opts?: Pick<ChunkOptions, "
  * edit they follow it (a removed block's text is gone, reordered blocks are
  * chunked in their new order). Same as py-chunks `chunk_document`.
  *
- * Word documents only for now; others reject with `kind: "unsupported"`. A
- * value that is not a `chunk-engine/document@1` document (another schema, an
- * unknown block type, malformed JSON) rejects with `kind: "parse"`.
+ * Works for every format `getJson` reads. A value that is not a
+ * `chunk-engine/document@1` document (another schema, an unknown block type,
+ * malformed JSON) rejects with `kind: "parse"`.
  */
 export declare function chunkDocument(doc: StructuredDocument | string, opts?: Omit<ChunkOptions, "filename" | "listImages">): Promise<Chunk[]>;
 /**

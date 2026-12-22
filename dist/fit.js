@@ -101,7 +101,7 @@ function pack(pieces, counter, budget, joiner) {
 function mergeMeta(a, b, how) {
     const merged = { ...a };
     if (Array.isArray(a.blocks) || Array.isArray(b.blocks)) {
-        const ids = [a.blocks, b.blocks].flatMap((v) => (Array.isArray(v) ? v : []));
+        const ids = [a.blocks, b.blocks].flatMap((v) => Array.isArray(v) ? v.filter(Number.isInteger) : []);
         merged.blocks = [...new Set(ids)].sort((x, y) => x - y);
     }
     if (how === "first")

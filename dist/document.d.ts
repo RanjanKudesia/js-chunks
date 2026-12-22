@@ -31,6 +31,7 @@ export interface Location {
     sheet?: string;
     /** The cells a spreadsheet block covers, A1-style (`"B5:K200"`). */
     range?: string;
+    /** The message of a mailbox the block came from, from 1. */
     message?: number;
 }
 export interface Span {
@@ -83,7 +84,6 @@ export interface Cell {
      * non-empty string and on an empty cell; `"string"` marks an empty string.
      */
     type?: "string" | "number" | "boolean" | "date" | "duration" | "error";
-    spans?: Span[];
     /** Omitted when 1. */
     colspan?: number;
     /** Omitted when 1. Cells a rowspan covers are not repeated in later rows. */
