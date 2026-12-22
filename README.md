@@ -49,6 +49,9 @@ const fromDoc = await chunkDocument(doc, { mode: "section" });
 const mdFromDoc = await renderMarkdown(doc);
 ```
 
+Each chunk's `metadata.blocks` lists the ids of the JSON blocks its text came
+from.
+
 In the browser, pass a `File`/`Blob` straight from an `<input type="file">` — a
 named `Blob` supplies its own filename.
 
