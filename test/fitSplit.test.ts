@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { charSplit, tailTokens, withOverlap } from "../src/fitSplit.ts";
+import { charSplit, textAtoms, withOverlap } from "../src/fitSplit.ts";
 import { ChunkError, chunkText, fitTokens, type Chunk } from "../src/index.ts";
 
 /** Char-pair counter: deterministic, whitespace-blind — every 2 chars = 1 token. */
@@ -97,18 +97,13 @@ describe("overlap", () => {
   }
 });
 
-describe("tailTokens / withOverlap primitives", () => {
-  it("tailTokens returns the shortest sufficient suffix", () => {
-    const tail = tailTokens("abcdefghij", pairs, 2);
-    expect(pairs(tail)).toBeGreaterThanOrEqual(2);
-    expect(pairs(tail.slice(1))).toBeLessThan(2);
-  });
-
-  it("withOverlap trims the tail rather than exceed the budget", () => {
-    const parts = ["aaaaaaaa", "bbbbbbbb"]; // 4 tokens each under `pairs`
-    const out = withOverlap(parts, pairs, 4, 2);
+describe("withOverlap primitive", () => {
+  it("trims the tail rather than exceed the budget", () => {
+    const text = "aaaaaaaabbbbbbbb"; // 4 tokens each half under `pairs`
+    const runs = [textAtoms(text, 0, 8, "hard"), textAtoms(text, 8, 16, "hard")];
+    const out = withOverlap(text, runs, pairs, 4, 2);
     for (const p of out) expect(pairs(p)).toBeLessThanOrEqual(4);
-    expect(out[1].endsWith("bbbbbbbb")).toBe(true);
+    expect(out[1]!.endsWith("bbbbbbbb")).toBe(true);
   });
 });
 
