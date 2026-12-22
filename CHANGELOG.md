@@ -4,20 +4,22 @@ All notable changes to the `js-chunks` npm package.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-22
+
 ### Added
 - **`getJson(source, { filename })`** — the whole document as structured data
   (`chunk-engine/document@1`), fully typed (`StructuredDocument`, `Block`,
   `Cell`, `Span`, …): typed blocks in reading order, table cells with
   `rowspan` / `colspan`, formatting spans and links, list markers, threaded
-  comments, footnotes, headers, footers and document properties. `.docx` /
-  `.docm` / `.dotx` / `.dotm`; other formats reject with `kind: "unsupported"`.
+  comments, footnotes, headers, footers and document properties. Every
+  format the engine reads.
   Byte-identical with py-chunks and rs-chunks.
 
 - **`chunkDocument(doc, opts)` / `renderMarkdown(doc)`** — chunks and markdown
   from a structured document (`getJson`'s object or its JSON text, edited or
-  not), with the modes and options of `getChunks`. For an unedited Word
-  document the output equals `getChunks` / `getMarkdown` on the file, except
-  three documented cases. A value that is not a `chunk-engine/document@1`
+  not), with the modes and options of `getChunks`. For an unedited
+  document the output equals `getChunks` / `getMarkdown` on the file, except the
+  cases listed per format below and, in Word, three documented ones. A value that is not a `chunk-engine/document@1`
   document rejects with `kind: "parse"`.
 - **`getJson`: `drawing` blocks and `paragraph` links** — a chart or shape with
   no picture is now a `drawing` block (it was missing); pictures and breaks
@@ -104,7 +106,7 @@ All notable changes to the `js-chunks` npm package.
 - **JSON positions.** `.doc` documents say `pagination.basis: "breaks"`,
   `.mbox` blocks carry `location.message` and `.odp` blocks `location.slide`.
 
-### Changed — chunk output (0.7.0)
+### Changed — chunk output
 
 Measured against 0.6.4 on every test file, in every mode and markdown. Every
 text chunk gains `metadata.blocks`. Beyond that, output changed in Word and
