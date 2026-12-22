@@ -640,13 +640,17 @@ describe("chunkDocument / renderMarkdown", () => {
         if (equal === KNOWN.has(`${name} ${check}`)) failures.push(`${name} ${check}: equal=${equal}`);
       }
     }
-    expect(word.filter((n) => /\.(pptx|potx|potm|ppsx|ppsm)$/.test(n))).toHaveLength(64);
-    expect(word.filter((n) => SHEETS.test(n) || DELIM.test(n))).toHaveLength(148);
-    expect(word.filter((n) => /\.(html|htm|epub)$/.test(n))).toHaveLength(68);
-    expect(word.filter((n) => /\.(md|txt)$/.test(n))).toHaveLength(83); // incl. docx_synthetic/README.md
-    expect(word.filter((n) => /\.(eml|mbox|msg|odt|odp|rtf|ipynb|json|jsonl|ndjson)$/.test(n))).toHaveLength(158);
-    expect(word.filter((n) => /\.(doc|ppt)$/.test(n))).toHaveLength(56);
-    expect(checked).toBeGreaterThan(64 * 8);
+    // CI has only the committed subset of the corpus.
+    if (fs.existsSync(path.join(FIXTURES, "docx/tables.docx"))) {
+      expect(word.filter((n) => /\.(pptx|potx|potm|ppsx|ppsm)$/.test(n))).toHaveLength(64);
+      expect(word.filter((n) => SHEETS.test(n) || DELIM.test(n))).toHaveLength(148);
+      expect(word.filter((n) => /\.(html|htm|epub)$/.test(n))).toHaveLength(68);
+      expect(word.filter((n) => /\.(md|txt)$/.test(n))).toHaveLength(83); // incl. docx_synthetic/README.md
+      expect(word.filter((n) => /\.(eml|mbox|msg|odt|odp|rtf|ipynb|json|jsonl|ndjson)$/.test(n))).toHaveLength(158);
+      expect(word.filter((n) => /\.(doc|ppt)$/.test(n))).toHaveLength(56);
+      expect(checked).toBeGreaterThan(64 * 8);
+    }
+    expect(checked).toBeGreaterThan(0);
     expect(failures).toEqual([]);
   }, 600_000);
 
