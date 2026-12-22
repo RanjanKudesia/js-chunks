@@ -20,6 +20,8 @@ export interface Chunk {
     metadata: Record<string, unknown>;
 }
 export { ChunkError, type ChunkErrorKind } from "./errors.js";
+export type * from "./document.js";
+import type { StructuredDocument } from "./document.js";
 export { fitTokens } from "./fit.js";
 export type { FitMerge, FitMergeMetadata, FitOptions, FitOversize, FitSplit, TokenCounter, } from "./fit.js";
 /** An extracted embedded image: its markdown reference name and raw bytes. */
@@ -88,6 +90,37 @@ export declare function getMarkdown(source: ChunkSource, opts?: ChunkOptions & {
 export declare function getMarkdown(source: ChunkSource, opts: ChunkOptions & {
     listImages: true;
 }): Promise<MarkdownWithImages>;
+/**
+ * The structured document (`chunk-engine/document@1`): typed blocks, real
+ * table cells with row/column spans, formatting spans, list markers,
+ * comments, notes, headers/footers and document properties. Built from the
+ * format's own parse, never from its markdown, and byte-identical to
+ * py-chunks `get_json`. Same source rules as {@link getChunks}.
+ *
+ * Supported today: .docx .docm .dotx .dotm .pdf .pptx .potx .potm .ppsx .ppsm
+ * .xlsx .xls .xlsm .xlsb .ods .xltx .xltm .csv .tsv .html .htm .epub .md .txt
+ * .eml .mbox .msg .odt .odp .rtf .ipynb .json .jsonl .ndjson .doc .ppt — every
+ * format `getChunks` reads. Other extensions reject with
+ * `kind: "unsupported"` rather than returning a markdown-shaped guess.
+ */
+export declare function getJson(source: ChunkSource, opts?: Pick<ChunkOptions, "filename">): Promise<StructuredDocument>;
+/**
+ * Chunk a structured document — {@link getJson}'s output, edited or not —
+ * with the modes and options of {@link getChunks}. For an unedited document
+ * the chunks are identical to `getChunks` on the file it came from; after an
+ * edit they follow it (a removed block's text is gone, reordered blocks are
+ * chunked in their new order). Same as py-chunks `chunk_document`.
+ *
+ * Works for every format `getJson` reads. A value that is not a
+ * `chunk-engine/document@1` document (another schema, an unknown block type,
+ * malformed JSON) rejects with `kind: "parse"`.
+ */
+export declare function chunkDocument(doc: StructuredDocument | string, opts?: Omit<ChunkOptions, "filename" | "listImages">): Promise<Chunk[]>;
+/**
+ * Markdown for a structured document; for an unedited one, identical to
+ * {@link getMarkdown} on the file it came from. Errors as {@link chunkDocument}.
+ */
+export declare function renderMarkdown(doc: StructuredDocument | string): Promise<string>;
 /**
  * Yield chunks one at a time as an `AsyncGenerator`.
  *

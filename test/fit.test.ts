@@ -139,6 +139,21 @@ describe("fitTokens", () => {
       expect(out[0]!.metadata.page_number).toBe(1);
     });
 
+    it("a merged chunk names both sides' blocks", () => {
+      const src = [chunk("a", { blocks: [0, 2] }), chunk("b", { blocks: [2, 13] })];
+      for (const mergeMetadata of ["first", "union"] as const) {
+        const out = fitTokens(src, words, 100, { minTokens: 50, respectBoundaries: false, mergeMetadata });
+        expect(out[0]!.metadata.blocks).toEqual([0, 2, 13]);
+      }
+      expect(src[0]!.metadata.blocks).toEqual([0, 2]);
+    });
+
+    it("malformed blocks do not throw", () => {
+      const src = [chunk("a", { blocks: [1, "x", null] }), chunk("b", { blocks: 7 })];
+      const out = fitTokens(src, words, 100, { minTokens: 50, respectBoundaries: false });
+      expect(out.map((c) => c.metadata.blocks)).toEqual([[1]]);
+    });
+
     it("union does not duplicate an equal array value", () => {
       const src = [chunk("a", { tags: ["x"] }), chunk("b", { tags: ["x"] })];
       const out = fitTokens(src, words, 100, {

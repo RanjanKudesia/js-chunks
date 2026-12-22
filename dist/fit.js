@@ -94,12 +94,21 @@ function pack(pieces, counter, budget, joiner) {
  * collects differing scalars into an array, so a chunk spanning two pages
  * reports both rather than silently claiming one — which would be a fabricated
  * value.
+ *
+ * `blocks` says which `getJson` blocks the text came from, so a merged chunk
+ * names both sides' either way, ascending and without repeats.
  */
 function mergeMeta(a, b, how) {
-    if (how === "first")
-        return { ...a };
     const merged = { ...a };
+    if (Array.isArray(a.blocks) || Array.isArray(b.blocks)) {
+        const ids = [a.blocks, b.blocks].flatMap((v) => Array.isArray(v) ? v.filter(Number.isInteger) : []);
+        merged.blocks = [...new Set(ids)].sort((x, y) => x - y);
+    }
+    if (how === "first")
+        return merged;
     for (const [k, v] of Object.entries(b)) {
+        if (k === "blocks")
+            continue;
         if (!(k in merged)) {
             merged[k] = v;
         }
