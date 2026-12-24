@@ -46,7 +46,11 @@ export interface FitOptions {
     minTokens?: number;
     /** `"forward"` joins an undersized chunk into the one after it. */
     merge?: FitMerge;
-    /** Where to break a chunk that exceeds the budget. */
+    /**
+     * Where to break a chunk that exceeds the budget. Markdown pipe tables are
+     * always cut at rows, repeating the header in every part, and fenced code at
+     * line ends, each part fenced.
+     */
     split?: FitSplit;
     /** `"first"` keeps the leading chunk's values; `"union"` collects both. */
     mergeMetadata?: FitMergeMetadata;
@@ -60,8 +64,10 @@ export interface FitOptions {
      * Tokens shared between consecutive parts of a chunk that had to be split.
      * An integer token count, or a fraction of the budget in `[0, 1)`. Scoped
      * within one engine chunk — overlapping across chunks would smear
-     * `contentType` and structural metadata. Overlapped parts still respect the
-     * budget.
+     * `contentType` and structural metadata. The repeated tail starts at a word
+     * boundary (any character in text with no spaces, a whole line inside a table
+     * or code block) and keeps the separator that stood in the source.
+     * Overlapped parts still respect the budget.
      */
     overlap?: number;
 }

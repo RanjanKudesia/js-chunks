@@ -200,3 +200,95 @@ describe("fitTokens", () => {
     });
   });
 });
+
+function partsOf(text: string, budget: number, counter = words, opts = {}): string[] {
+  const out = fitTokens([chunk(text)], counter, budget, opts);
+  for (const c of out) expect(counter(c.content)).toBeLessThanOrEqual(budget);
+  return out.map((c) => c.content);
+}
+
+const chars = (text: string): number => [...text].length;
+
+describe("source whitespace is kept", () => {
+  it("overlap keeps the separator", () => {
+    expect(partsOf("one two three. four five six.", 4, words, { overlap: 1 })).toEqual([
+      "one two three.",
+      "three. four five six.",
+    ]);
+    expect(partsOf("one two.\n\nthree four.", 3, words, { overlap: 1 })[1]).toBe("two.\n\nthree four.");
+  });
+
+  it("overlap starts at a word", () => {
+    const whole = "alphabet soup is warm. bread good.".split(" ");
+    for (const p of partsOf("alphabet soup is warm. bread is good.", 24, chars, { overlap: 8 })) {
+      expect(whole).toContain(p.split(" ")[0]);
+    }
+  });
+
+  it("text without spaces overlaps without a separator", () => {
+    const text = "\u30c7\u30fc\u30bf\u306e\u8a71\u3092\u7d9a\u3051\u308b\u3002".repeat(8);
+    const out = partsOf(text, 20, chars, { overlap: 5 });
+    for (const p of out) expect(text).toContain(p);
+    expect(out[1]!.startsWith(out[0]!.slice(-5))).toBe(true);
+  });
+
+  it("the tail never starts inside a surrogate pair or combining sequence", () => {
+    const text = "e\u0301".repeat(60) + "\u{1f468}\u200d\u{1f469}".repeat(20);
+    for (const part of partsOf(text, 20, chars, { overlap: 5 }).slice(1)) {
+      expect(["e", "\u{1f468}"]).toContain(String.fromCodePoint(part.codePointAt(0)!));
+    }
+  });
+
+  it("the character floor never cuts a surrogate pair", () => {
+    const out = partsOf("\u{20000}".repeat(50), 7, (s) => s.length);
+    expect(out.join("")).toBe("\u{20000}".repeat(50));
+    for (const p of out) expect(p).not.toMatch(/\p{Surrogate}/u);
+  });
+
+  it("line breaks stay", () => {
+    expect(partsOf("a b\nc d\ne f\ng h", 4)).toEqual(["a b\nc d", "e f\ng h"]);
+  });
+});
+
+describe("tables and code", () => {
+  const HEAD = "| a | b |\n|---|---|\n";
+  const TABLE = `${HEAD}| 1 | 2 |\n| 3 | 4 |\n| 5 | 6 |`;
+
+  it("every table part has the header", () => {
+    expect(partsOf(TABLE, 14)).toEqual([`${HEAD}| 1 | 2 |`, `${HEAD}| 3 | 4 |`, `${HEAD}| 5 | 6 |`]);
+  });
+
+  it("table overlap repeats whole rows", () => {
+    expect(partsOf(TABLE, 20, words, { overlap: 6 })).toEqual([
+      `${HEAD}| 1 | 2 |`,
+      `${HEAD}| 1 | 2 |\n| 3 | 4 |`,
+      `${HEAD}| 3 | 4 |\n| 5 | 6 |`,
+    ]);
+  });
+
+  it("a row too long is split under the header", () => {
+    const out = partsOf(`${HEAD}| ${"w ".repeat(40)}| x |`, 20);
+    expect(out.length).toBeGreaterThan(1);
+    for (const p of out) expect(p.startsWith(HEAD)).toBe(true);
+    expect(out.join(" ").split(/\s+/).filter((w) => w === "w")).toHaveLength(40);
+  });
+
+  it("a header with no room is not repeated", () => {
+    expect(partsOf(TABLE, 6).join("").split("a")).toHaveLength(2);
+  });
+
+  it("code parts are each fenced", () => {
+    const text = "```py\n    a = 1\n\n    b = 2\n    c = 3\n```\nafter words here";
+    expect(partsOf(text, 9)).toEqual([
+      "```py\n    a = 1\n\n    b = 2\n```",
+      "```py\n    c = 3\n```\nafter words here",
+    ]);
+  });
+
+  it("split parts of a block keep the chunk's metadata", () => {
+    const out = fitTokens([chunk(TABLE, { blocks: [4], page_number: 2 })], words, 14);
+    expect(out.map((c) => c.metadata)).toEqual(
+      [1, 2, 3].map((fit_part) => ({ blocks: [4], page_number: 2, fit_part, fit_total: 3 })),
+    );
+  });
+});
