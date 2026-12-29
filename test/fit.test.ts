@@ -218,6 +218,12 @@ describe("source whitespace is kept", () => {
     expect(partsOf("one two.\n\nthree four.", 3, words, { overlap: 1 })[1]).toBe("two.\n\nthree four.");
   });
 
+  it("a whole float overlap is a token count", () => {
+    const text = "one two three. four five six.";
+    expect(partsOf(text, 4, words, { overlap: 1.0 })).toEqual(partsOf(text, 4, words, { overlap: 1 }));
+    expect(() => fitTokens([chunk(text)], words, 4, { overlap: 1.5 })).toThrow(ChunkError);
+  });
+
   it("overlap starts at a word", () => {
     const whole = "alphabet soup is warm. bread good.".split(" ");
     for (const p of partsOf("alphabet soup is warm. bread is good.", 24, chars, { overlap: 8 })) {
