@@ -384,6 +384,11 @@ describe("js-chunks", () => {
       }
       const doc = await getJson(table, { filename: "a.csv" });
       expect((await chunkDocument(doc, unread)).length).toBeGreaterThan(0);
+      for (const one of [{ windowSize: 2.5 }, { overlap: 9 }, unread]) {
+        expect(await getChunks(table, { filename: "a.csv", ...one })).toEqual(
+          await getChunks(table, { filename: "a.csv" }),
+        );
+      }
     });
 
     for (const mode of ["default", "sliding_window", "page_aware"] as const) {

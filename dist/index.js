@@ -263,8 +263,14 @@ function validateOpts(opts) {
         const usable = Number.isInteger(value) && value >= 0 && value <= HUGE;
         if ((opts.mode ?? DEFAULTS.mode) !== reader) {
             // `sentencesPerChunk` keeps a usable value: tables read it.
-            if (key !== "sentencesPerChunk" || !usable)
+            if (key === "windowSize" || key === "overlap") {
+                // Both or neither: CSV refuses an overlap that is not below the window.
+                opts.windowSize = 1;
+                opts.overlap = 0;
+            }
+            else if (key !== "sentencesPerChunk" || !usable) {
                 opts[key] = unread;
+            }
             continue;
         }
         if (!Number.isInteger(value))
