@@ -1,7 +1,7 @@
 name: CI
 
-# Tier 1 of the two-tier plan (TECH_DEBT X1). This repo is the best-placed of
-# the three: J2 committed a 2.8 MB fixture subset, so vitest gives REAL coverage
+# The fast checks. This repo is the best-placed of
+# the three: it commits a 2.8 MB fixture subset, so vitest gives REAL coverage
 # on CI rather than skipping like the Rust and Python suites do.
 
 on:
@@ -49,8 +49,8 @@ jobs:
 
       - name: Vendored engine must match rs-chunks
         # crates/rs-chunks is a vendored copy kept in step by sync_engine.sh. A
-        # copy nothing checks is a copy that drifts — that drift produced
-        # TECH_DEBT #74/#75/#76. The script lives one level up in the WORKSPACE
+        # copy nothing checks is a copy that drifts — that drift has
+        # caused bugs before. The script lives one level up in the WORKSPACE
         # and is not part of this repo. `hashFiles` cannot express that: it
         # ERRORS on paths outside the checkout rather than returning empty
         # (caught by CI's first-ever run), so the existence check lives in the
