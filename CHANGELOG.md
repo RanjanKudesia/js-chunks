@@ -2,7 +2,7 @@
 
 All notable changes to the `js-chunks` npm package.
 
-## [Unreleased]
+## [0.8.0] - 2026-12-29
 
 Chunk text and boundaries change in many formats, so re-index your documents.
 Spreadsheet numbers now read as shown; the stored number is in the JSON `value`.
