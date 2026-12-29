@@ -111,6 +111,9 @@ export interface Cell {
     blocks?: Block[];
     /** Word only: some of `text` is formatted as hidden. */
     hidden?: true;
+    /** Spreadsheets only: the plain number, where the sheet's format makes
+     * `text` show it otherwise (`25%` for `0.25`). */
+    value?: string;
 }
 export interface Row {
     /** Grid columns the row skips before its first cell (Word). */
@@ -188,6 +191,10 @@ export interface Comment {
     /** Id of the comment this replies to. */
     parent?: string;
     resolved?: true;
+    /** Spreadsheets: the sheet the comment is on. */
+    sheet?: string;
+    /** Spreadsheets: the commented cell, `"B7"`. */
+    cell?: string;
 }
 export interface Revision {
     kind: "inserted" | "deleted" | "moved_from" | "moved_to";
@@ -263,6 +270,9 @@ export interface SheetRecord {
     }[];
     /** A1-style print areas. */
     print_areas?: string[];
+    /** Merged ranges (`"A2:A5"`). A table block holds a merge's value in its
+     * first cell only, as the file does. */
+    merged_cells?: string[];
 }
 /** A slide's own facts (PowerPoint). */
 export interface SlideRecord {
