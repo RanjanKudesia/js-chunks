@@ -33,6 +33,11 @@ export interface Location {
     range?: string;
     /** The message of a mailbox the block came from, from 1. */
     message?: number;
+    /** The first line of a `.txt` or `.md` file the block was read from, from 1.
+     * Informational: chunking and rendering ignore it. */
+    line?: number;
+    /** The block's last line, inclusive; absent when it is `line`. */
+    line_end?: number;
 }
 export interface Span {
     text: string;
@@ -46,6 +51,9 @@ export interface Span {
     link?: string;
     /** The field this run displays the result of (PAGE, TOC, REF, DATE, …). */
     field?: string;
+    /** The phonetic reading printed above `text` (furigana, pinyin). Not part of
+     * the block's text. */
+    ruby?: string;
 }
 export interface Control {
     kind?: string;
@@ -60,6 +68,9 @@ export interface BlockCommon {
      * in the outline). A heading's path holds its ancestors, not itself. */
     heading_path?: number[];
     style?: string;
+    /** HTML and EPUB only: the part of the page the block is in, when it is not
+     * the content. */
+    region?: "header" | "navigation" | "footer" | "sidebar";
     location?: Location;
     bookmarks?: string[];
     footnotes?: string[];
@@ -69,6 +80,12 @@ export interface BlockCommon {
     /** Id of an earlier block from the same source paragraph: a picture or a
      * break sharing a paragraph with text (or another picture). Word only. */
     paragraph?: number;
+    /** Only on a block nested in `Cell.blocks` that is not after all of the
+     * cell's text: the number of lines of `Cell.text` that come before it. */
+    cell_line?: number;
+    /** Only on the first picture of a heading with no text (so no heading
+     * block): that heading's level. */
+    heading_level?: number;
     /**
      * The block as written in a Markdown or plain-text file, from where it
      * starts to where the next block starts; joined in order, the sources are
@@ -92,6 +109,8 @@ export interface Cell {
     blocks?: Block[];
 }
 export interface Row {
+    /** Grid columns the row skips before its first cell (Word). */
+    before?: number;
     cells: Cell[];
     header?: true;
 }
@@ -130,6 +149,11 @@ export type Block = (BlockCommon & {
     alt?: string;
     /** What it holds as content: a chart's data table, SmartArt's text. */
     blocks?: Block[];
+    /** ProgID of the embedded object the drawing stands for. */
+    object?: string;
+    /** A bare shape: no picture, content or description, so Markdown and
+     * chunks show no placeholder for it. */
+    shape?: true;
 }) | (BlockCommon & {
     type: "code";
     language?: string;
@@ -147,6 +171,8 @@ export interface Note {
     text: string;
     /** Id of the block that references the note, when resolvable. */
     block?: number;
+    /** Where in that block's text the reference sits, in characters. */
+    offset?: number;
 }
 export interface Comment {
     id: string;
@@ -158,6 +184,14 @@ export interface Comment {
     /** Id of the comment this replies to. */
     parent?: string;
     resolved?: true;
+}
+export interface Revision {
+    kind: "inserted" | "deleted" | "moved_from" | "moved_to";
+    author?: string;
+    date?: string;
+    text: string;
+    /** Block the change sits in; absent when nothing is left of it there. */
+    block?: number;
 }
 export interface HeaderFooter {
     kind: "default" | "first" | "even";
@@ -172,6 +206,8 @@ export interface Annotations {
     comments?: Comment[];
     headers?: HeaderFooter[];
     footers?: HeaderFooter[];
+    /** Tracked changes. The blocks are the accepted view. */
+    revisions?: Revision[];
     /** One record per slide, in order, empty slides included. */
     slides?: SlideRecord[];
     /** One per worksheet, in order, empty and unreadable ones included. */
@@ -205,6 +241,11 @@ export interface SheetRecord {
     name: string;
     /** Why the sheet could not be read. */
     error?: string;
+    hidden?: "hidden" | "very_hidden";
+    /** Hidden rows and columns, as ranges (`"3:5"`, `"C:C"`). Their cells are
+     * still in `blocks`. */
+    hidden_rows?: string[];
+    hidden_columns?: string[];
     /** Named tables (OOXML table parts). */
     tables?: {
         name: string;
@@ -231,8 +272,9 @@ export interface SlideRecord {
 }
 export interface Pagination {
     /** layout: the application's saved layout (Word's lastRenderedPageBreak);
-     * breaks: only author-forced page breaks; physical: real pages (PDF). */
-    basis: "layout" | "breaks" | "physical";
+     * breaks: only author-forced page breaks; physical: real pages (PDF);
+     * estimated: no saved layout, so estimated from breaks and paragraph counts. */
+    basis: "layout" | "breaks" | "physical" | "estimated";
     pages: number;
     /** True when pages are inferred (a word-processing file has no pages until laid out). */
     estimated: boolean;
