@@ -5,8 +5,18 @@ All notable changes to the `js-chunks` npm package.
 ## [Unreleased]
 
 Chunk text and boundaries change in many formats, so re-index your documents.
+Spreadsheet numbers now read as shown; the stored number is in the JSON `value`.
+
+### Added
+- Types: `Cell.value`, `Comment.sheet`, `Comment.cell`,
+  `SheetRecord.merged_cells`.
 
 ### Changed
+- Spreadsheet numbers read as the sheet shows them (`25%`, `$1,148.00`,
+  `00501`). Merged cells repeat their value down their rows and across the
+  header row. Cell comments are in the JSON and the Markdown.
+- A two-column form keeps its first row as data. `.ppt` paragraphs that are only
+  digits are kept. Word headers, footers, notes and comments keep equations.
 - Invalid mode arguments raise an `invalid-arg` error with the engine's messages, the same in
   py-chunks and js-chunks. A mode ignores the arguments it does not read; CSV,
   TSV and spreadsheets read `sentencesPerChunk` in every mode.
