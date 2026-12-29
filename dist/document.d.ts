@@ -54,6 +54,8 @@ export interface Span {
     /** The phonetic reading printed above `text` (furigana, pinyin). Not part of
      * the block's text. */
     ruby?: string;
+    /** Word only: text formatted as hidden. */
+    hidden?: true;
 }
 export interface Control {
     kind?: string;
@@ -107,6 +109,8 @@ export interface Cell {
     rowspan?: number;
     /** Blocks nested inside the cell (tables within tables). */
     blocks?: Block[];
+    /** Word only: some of `text` is formatted as hidden. */
+    hidden?: true;
 }
 export interface Row {
     /** Grid columns the row skips before its first cell (Word). */
