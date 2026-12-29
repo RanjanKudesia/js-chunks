@@ -139,6 +139,14 @@ describe("fitTokens", () => {
       expect(out[0]!.metadata.page_number).toBe(1);
     });
 
+    it("first metadata names the last page", () => {
+      const pages = [[1, 1], [2, 3], [3, 3]].map(([page_start, page_end]) => chunk("a", { page_start, page_end }));
+      expect(fitTokens(pages, words, 100, { minTokens: 50 })[0]!.metadata).toEqual({ page_start: 1, page_end: 3 });
+      // Word names `page_end` only on a chunk that leaves its first page.
+      const word = [chunk("a", { page_number: 1 }), chunk("b", { page_number: 1, page_end: 2 })];
+      expect(fitTokens(word, words, 100, { minTokens: 50 })[0]!.metadata).toEqual({ page_number: 1, page_end: 2 });
+    });
+
     it("a merged chunk names both sides' blocks", () => {
       const src = [chunk("a", { blocks: [0, 2] }), chunk("b", { blocks: [2, 13] })];
       for (const mergeMetadata of ["first", "union"] as const) {
