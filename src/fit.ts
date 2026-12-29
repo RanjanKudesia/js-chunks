@@ -61,7 +61,8 @@ export interface FitOptions {
    * line ends, each part fenced.
    */
   split?: FitSplit;
-  /** `"first"` keeps the leading chunk's values; `"union"` collects both. */
+  /** `"first"` keeps the leading chunk's values (`page_end` names the last page
+   * reached); `"union"` collects both. */
   mergeMetadata?: FitMergeMetadata;
   /** What to do when a single indivisible piece still exceeds the budget. */
   oversize?: FitOversize;

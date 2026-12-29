@@ -14,8 +14,9 @@ Page keys and chunk text change in some formats, so re-index your documents.
 - OpenDocument text and RTF chunks carry `page_start` and `page_end` when the
   file marks its page breaks. They have no `page_number`.
 - `fitTokens` therefore no longer merges Word chunks from different pages by
-  default. For OpenDocument text and RTF, add `page_start` to `boundaryKeys` to get
-  the same.
+  default. OpenDocument text and RTF chunks still merge across pages, and
+  the merged chunk's `page_end` names the last one; add `page_start` to
+  `boundaryKeys` to keep them apart.
 
 ### Changed
 
@@ -54,6 +55,12 @@ Page keys and chunk text change in some formats, so re-index your documents.
   the page.
 - CSV and TSV files are refused past the same text limit as workbooks. Legacy
   `.xls` files whose shared formulas come to more than 256 MB are refused.
+
+### Fixed
+
+- `fitTokens`: with `mergeMetadata` `"first"`, the `page_end` of a merged
+  chunk names the last page it reaches, not the first chunk's. PDF chunks
+  had this wrong range in 0.8.0.
 
 ## [0.8.0] - 2026-12-29
 
