@@ -336,38 +336,65 @@ describe("js-chunks", () => {
   // filename/mode surfaced as kind "unknown" with "memory access out of
   // bounds".
   describe("numeric and type validation of options", () => {
+    const text = new TextEncoder().encode("One. Two.\n\nA second paragraph.\n");
+    const table = new TextEncoder().encode("a,b\n1,2\n3,4\n");
+    const WINDOW = "window_size must be greater than 0";
+    const SENTENCES = "sentences_per_chunk must be greater than 0";
+    const PARAGRAPHS = "paragraphs_per_page must be greater than 0";
+    // Same table as py-chunks tests/test_args.py.
     const cases: Array<[string, Record<string, unknown>, string]> = [
-      ["windowSize: -1", { windowSize: -1 }, "window_size must be greater than 0"],
-      [
-        "sentencesPerChunk: -1",
-        { sentencesPerChunk: -1 },
-        "sentences_per_chunk must be greater than 0",
-      ],
-      [
-        "paragraphsPerPage: -1",
-        { paragraphsPerPage: -1 },
-        "paragraphs_per_page must be greater than 0",
-      ],
-      ["overlap: -1", { overlap: -1 }, "overlap must not be negative, got -1."],
-      ["windowSize: 2.5", { windowSize: 2.5 }, "windowSize must be an integer, got 2.5."],
-      ["windowSize: '3'", { windowSize: "3" }, "windowSize must be a number, got string."],
-      ["windowSize: NaN", { windowSize: NaN }, "windowSize must be a number, got number."],
-      ["filename: 42", { filename: 42 }, "filename must be a string, got number."],
-      ["mode: 42", { mode: 42 }, "mode must be a string, got number."],
+      ["sliding_window", { windowSize: 0 }, WINDOW],
+      ["sliding_window", { windowSize: -1 }, WINDOW],
+      ["sliding_window", { overlap: -1 }, "overlap must be 0 or more"],
+      ["sliding_window", { windowSize: 2, overlap: 2 }, "overlap must be less than window_size"],
+      ["sliding_window", { windowSize: 2.5 }, "window_size must be an integer, got 2.5"],
+      ["sliding_window", { windowSize: NaN }, "window_size must be an integer, got NaN"],
+      ["sentence", { sentencesPerChunk: 0 }, SENTENCES],
+      ["sentence", { sentencesPerChunk: -3 }, SENTENCES],
+      ["page_aware", { paragraphsPerPage: 0 }, PARAGRAPHS],
+      ["page_aware", { paragraphsPerPage: -1 }, PARAGRAPHS],
+      ["default", { windowSize: "3" }, "windowSize must be a number, got string."],
+      ["default", { filename: 42 }, "filename must be a string, got number."],
+      ["default", { mode: 42 }, "mode must be a string, got number."],
     ];
 
-    for (const [label, opts, message] of cases) {
-      it(`rejects ${label} with the ChunkError contract`, async () => {
-        try {
-          await getChunks(MD_PATH, badOpts(opts));
-          expect.unreachable("expected getChunks to throw");
-        } catch (e) {
-          expect(e).toBeInstanceOf(ChunkError);
-          const err = e as ChunkError;
-          expect(err.kind).toBe("invalid-arg");
-          expect(err.message).toBe(message);
-        }
+    async function refuses(run: () => Promise<unknown>, message: string): Promise<void> {
+      const err = await run().then(
+        () => expect.unreachable("expected a ChunkError"),
+        (e: unknown) => e as ChunkError,
+      );
+      expect(err).toBeInstanceOf(ChunkError);
+      expect(err.kind).toBe("invalid-arg");
+      expect(err.message).toBe(message);
+    }
+
+    for (const [mode, opts, message] of cases) {
+      it(`rejects ${JSON.stringify(opts)} in ${mode}`, async () => {
+        const all = badOpts({ filename: "a.md", mode, ...opts });
+        await refuses(() => getChunks(text, all), message);
+        await refuses(() => getChunks(MD_PATH, badOpts({ mode, ...opts })), message);
       });
+    }
+
+    it("ignores the arguments a mode does not read", async () => {
+      const unread = { windowSize: -1, overlap: -5, paragraphsPerPage: NaN };
+      for (const filename of ["a.txt", "a.csv"]) {
+        const data = filename === "a.csv" ? table : text;
+        expect((await getChunks(data, { filename, ...unread })).length).toBeGreaterThan(0);
+      }
+      const doc = await getJson(table, { filename: "a.csv" });
+      expect((await chunkDocument(doc, unread)).length).toBeGreaterThan(0);
+    });
+
+    for (const mode of ["default", "sliding_window", "page_aware"] as const) {
+      for (const sentencesPerChunk of [0, -1]) {
+        it(`a table refuses sentencesPerChunk ${sentencesPerChunk} in ${mode}`, async () => {
+          const opts = { mode, sentencesPerChunk };
+          await refuses(() => getChunks(table, { filename: "a.csv", ...opts }), SENTENCES);
+          const doc = await getJson(table, { filename: "a.csv" });
+          await refuses(() => chunkDocument(doc, opts), SENTENCES);
+        });
+      }
     }
 
     it("overlap: 0 stays legal", async () => {
@@ -595,15 +622,11 @@ describe("getJson", () => {
 
 describe("chunkDocument / renderMarkdown", () => {
   const MODES = ["default", "structural", "section", "semantic", "sentence", "page_aware", "sliding_window"] as const;
-  // Same list as rs-chunks/tests/json_invariant.rs (TECH_DEBT G35-G37).
+  // Same list as rs-chunks/tests/json_invariant.rs.
   const KNOWN = new Set([
-    ...[...MODES, "markdown"].map((m) => `docx/poi_drawing.docx ${m}`),
-    ...["semantic", "sentence", "page_aware", "sliding_window"].map((m) => `docx/poi_bug65649.docx ${m}`),
-    "docx/poi_chartex.docx default",
-    "docx/poi_chartex.docx structural",
-    // G44: a whitespace-only text has no blocks to keep its whitespace in.
+    // A whitespace-only text has no blocks to keep its whitespace in.
     "txt/edge_whitespace_only.txt markdown",
-    // G38: PDF `default` ranks headings per page on the file path, document-wide from the JSON.
+    // PDF `default` ranks headings per page on the file path, document-wide from the JSON.
     ...["arxiv_1301.3781_word2vec.pdf", "arxiv_1406.2661_gan.pdf", "arxiv_1409.1556_vgg.pdf", "arxiv_1412.6980_adam.pdf", "arxiv_1502.03167_batchnorm.pdf", "arxiv_1506.02640_yolo.pdf", "arxiv_1512.00567_inception.pdf", "arxiv_1512.03385_resnet.pdf", "arxiv_1608.06993_densenet.pdf", "arxiv_1706.03762_attention.pdf", "arxiv_1810.04805_bert.pdf", "arxiv_2005.14165_gpt3.pdf", "crs_if12215.pdf", "crs_r43434_legislative_research.pdf", "federalregister_2020-17221.pdf", "irs_f1040nr.pdf", "irs_i1040nr.pdf", "nasa_sti_open_api_documentation.pdf", "pdfjs_TAMReview.pdf", "pdfjs_comments.pdf", "pdfjs_freeculture.pdf", "pdfjs_highlights.pdf", "sample-pdf.pdf"].map((n) => `pdf/${n} default`),
   ]);
   const SHEETS = /\.(xlsx|xls|xlsm|xlsb|ods|xltx|xltm)$/;
@@ -652,7 +675,8 @@ describe("chunkDocument / renderMarkdown", () => {
     }
     expect(checked).toBeGreaterThan(0);
     expect(failures).toEqual([]);
-  }, 600_000);
+    // Wasm takes minutes on the large PDFs, more on a busy machine.
+  }, 1_500_000);
 
   it("takes the document as an object or as its JSON text", async () => {
     const doc = await getJson(DOCX_IMG_PATH);

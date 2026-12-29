@@ -225,35 +225,26 @@ function snapshotOpts(opts) {
     return snapshot;
 }
 /**
- * The numeric options, each paired with the engine's own sentence for
- * "this must be greater than 0" — `null` where the engine has no such rule
- * (`overlap` may legitimately be 0).
+ * The numeric options: the mode that reads each one, the engine's own name and
+ * sentence for a bad value, and the harmless value an ignored one becomes (0
+ * for `sentencesPerChunk`: CSV, TSV and spreadsheets read it in every mode, as
+ * their rows in a chunk, and the engine refuses 0 for them). Same rules as
+ * py-chunks.
  */
 const NUMERIC_OPTS = [
-    ["windowSize", "window_size must be greater than 0"],
-    ["overlap", null],
-    ["sentencesPerChunk", "sentences_per_chunk must be greater than 0"],
-    ["paragraphsPerPage", "paragraphs_per_page must be greater than 0"],
+    ["sentencesPerChunk", "sentence", "sentences_per_chunk", 0],
+    ["windowSize", "sliding_window", "window_size", 1],
+    ["overlap", "sliding_window", "overlap", 0],
+    ["paragraphsPerPage", "page_aware", "paragraphs_per_page", 1],
 ];
+/** Larger than any document, and it fits the engine's 32-bit integer. */
+const HUGE = 2 ** 31 - 1;
 /**
- * Reject option values the wasm boundary cannot carry.
- *
- * The boundary takes `usize`, so a negative, fractional or non-numeric value is
- * coerced rather than rejected: `windowSize: -1` used to return chunks,
- * `2.5` silently truncated to 2, `"3"` silently coerced to 3, and a non-string
- * `filename` / `mode` surfaced as `ChunkError(kind: "unknown")` with the
- * message `memory access out of bounds` — unactionable, and not even the right
- * kind.
- *
- * Out-of-range values reuse the **engine's verbatim** sentence, so the message
- * is identical whichever side rejects. Type mistakes have no engine
- * counterpart, so they name the camelCase key the caller actually typed.
- *
- * Zero is deliberately *not* checked here: the engine already rejects it, per
- * mode, and its message names the parameter the target format actually uses
- * (CSV/spreadsheet modes remap `paragraphsPerPage` onto `rows_per_chunk`).
- * Duplicating the check host-side would replace an accurate message with a
- * misleading one.
+ * Check the options once, before the wasm boundary. It takes `usize`, so a
+ * negative, fractional or huge value would be coerced, not rejected:
+ * `windowSize: -1` used to return chunks and `2.5` truncated to 2. A mode
+ * ignores the arguments it does not read, whatever their value. A wrong type
+ * is always refused, and names the camelCase key the caller typed.
  */
 function validateOpts(opts) {
     for (const key of ["filename", "mode"]) {
@@ -262,19 +253,33 @@ function validateOpts(opts) {
             throw new ChunkError(`${key} must be a string, got ${typeof value}.`, "invalid-arg");
         }
     }
-    for (const [key, tooSmall] of NUMERIC_OPTS) {
+    const bad = (message) => new ChunkError(message, "invalid-arg");
+    for (const [key, reader, name, unread] of NUMERIC_OPTS) {
         const value = opts[key];
         if (value === undefined)
             continue;
-        if (typeof value !== "number" || Number.isNaN(value)) {
-            throw new ChunkError(`${key} must be a number, got ${typeof value}.`, "invalid-arg");
+        if (typeof value !== "number")
+            throw bad(`${key} must be a number, got ${typeof value}.`);
+        const usable = Number.isInteger(value) && value >= 0 && value <= HUGE;
+        if ((opts.mode ?? DEFAULTS.mode) !== reader) {
+            // `sentencesPerChunk` keeps a usable value: tables read it.
+            if (key !== "sentencesPerChunk" || !usable)
+                opts[key] = unread;
+            continue;
         }
-        if (!Number.isInteger(value)) {
-            throw new ChunkError(`${key} must be an integer, got ${value}.`, "invalid-arg");
+        if (!Number.isInteger(value))
+            throw bad(`${name} must be an integer, got ${value}`);
+        if (key === "overlap") {
+            if (value < 0)
+                throw bad("overlap must be 0 or more");
+            if (value >= (opts.windowSize ?? DEFAULTS.windowSize)) {
+                throw bad("overlap must be less than window_size");
+            }
         }
-        if (value < 0) {
-            throw new ChunkError(tooSmall ?? `${key} must not be negative, got ${value}.`, "invalid-arg");
+        else if (value <= 0) {
+            throw bad(`${name} must be greater than 0`);
         }
+        opts[key] = Math.min(value, HUGE);
     }
 }
 /** Snapshot + validate in one step — every public entry point starts here. */
