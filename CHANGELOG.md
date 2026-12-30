@@ -2,7 +2,7 @@
 
 All notable changes to the `js-chunks` npm package.
 
-## [Unreleased]
+## [0.8.3] - 2026-12-31
 
 Chunk text changes for `.doc` and `.ppt` files with numbered lists or headings, so
 re-index those.
@@ -20,6 +20,8 @@ re-index those.
 - `.docx`: a paragraph whose formatting was changed with Track Changes on uses
   its new formatting. Before, the old one could win, for example showing a
   numbered item as a bullet.
+- `.docx`: a block's `comments` in the JSON names each comment once. A comment on
+  a range of text was listed twice.
 
 ## [0.8.2] - 2026-12-30
 
