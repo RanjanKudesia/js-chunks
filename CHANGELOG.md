@@ -4,6 +4,8 @@ All notable changes to the `js-chunks` npm package.
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-30
+
 Chunk text changes for every numbered list and heading, so re-index your documents.
 JSON saved by an earlier version has no list numbers for most formats, so make
 it again to get them in chunks.
