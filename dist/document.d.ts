@@ -127,6 +127,9 @@ export interface ListItem extends BlockCommon {
     text: string;
     /** The marker the source displays ("1.", "a)", "•"). */
     marker?: string;
+    /** Only where `marker` alone reads as another number: the item's own, or
+     * null where it has none. */
+    number?: number | null;
     spans?: Span[];
 }
 export type Block = (BlockCommon & {
